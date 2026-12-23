@@ -142,7 +142,8 @@ function drawCross(){
   if(solved&&!cw.counted){cw.counted=true;bump('crossSolved');if(!cw.helped)bump('crossClean');save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]})}
   say(solved?'Puzzle solved!':cw.p.clue)};
  const set=c=>{cw.fill[here()]=c;cw.bad.delete(here())};
- key=k=>{if(k=='Enter'){cw.p=cw.placed[(cw.placed.indexOf(cw.p)+1)%cw.placed.length];cw.i=0}
+ key=k=>{if(k=='Enter'){const n=cw.placed.length,at=cw.placed.indexOf(cw.p),order=cw.placed.map((_,j)=>cw.placed[(at+j+1)%n]);
+   cw.p=order.find(p=>p.cells.some(c=>!cw.fill[c]))||order[0];cw.i=Math.max(0,cw.p.cells.findIndex(c=>!cw.fill[c]))}
   else if(k=='Backspace'){if(!cw.fill[here()]&&cw.i)cw.i--;set('')}
   else{set(k);if(cw.i<cw.p.w.length-1)cw.i++}paint()};
  $('grid').onclick=e=>{const c=e.target.closest('.c')?.dataset.c;if(!c)return;const m=cw.placed.filter(p=>p.cells.includes(c));
