@@ -50,7 +50,7 @@ const kb=(last='<zxcvbnm>')=>'<div id="kb">'+['qwertyuiop','asdfghjkl',last].map
 /* ---------- Five ---------- */
 function score(g,a){const r=Array(5).fill('off'),left={};for(let i=0;i<5;i++)if(g[i]==a[i])r[i]='ok';else left[a[i]]=(left[a[i]]||0)+1;
 for(let i=0;i<5;i++)if(r[i]!='ok'&&left[g[i]]){r[i]='near';left[g[i]]--}return r}
-const IRREG='women teeth geese loaves wolves knives wives lives elves leaves halves media dice lice'.split(' ');
+const IRREG='loaves wolves knives wives lives elves leaves halves'.split(' ');
 const plural=w=>IRREG.includes(w)||(w.endsWith('s')&&!w.endsWith('ss')&&!['lens','news'].includes(w)&&(VALID.has(w.slice(0,-1))||(w.endsWith('es')&&VALID.has(w.slice(0,-2)))));
 let five=load('five',null);
 if(five&&!five.done&&plural(five.a))five=null;
