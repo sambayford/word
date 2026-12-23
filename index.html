@@ -39,7 +39,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('word.'+k))??d}cat
 const save=(k,v)=>{try{localStorage.setItem('word.'+k,JSON.stringify(v))}catch{}};
 const say=t=>{if($('msg'))$('msg').textContent=t};
 let key=null; // current game's key handler
-const kb=(last='>zxcvbnm<')=>'<div id="kb">'+['qwertyuiop','asdfghjkl',last].map(r=>'<div class="row">'+[...r].map(c=>c=='>'?'<button class="w" data-k="Enter">Enter</button>':c=='<'?'<button class="w" data-k="Backspace" aria-label="Delete">⌫</button>':`<button data-k="${c}">${c}</button>`).join('')+'</div>').join('')+'</div>';
+const kb=(last='<zxcvbnm>')=>'<div id="kb">'+['qwertyuiop','asdfghjkl',last].map(r=>'<div class="row">'+[...r].map(c=>c=='>'?'<button class="w" data-k="Enter">Enter</button>':c=='<'?'<button class="w" data-k="Backspace" aria-label="Delete">⌫</button>':`<button data-k="${c}">${c}</button>`).join('')+'</div>').join('')+'</div>';
 
 /* ---------- Five ---------- */
 function score(g,a){const r=Array(5).fill('off'),left={};for(let i=0;i<5;i++)if(g[i]==a[i])r[i]='ok';else left[a[i]]=(left[a[i]]||0)+1;
@@ -48,7 +48,7 @@ let five;
 function newFive(){five={a:pick(ANS.filter(w=>w.length==5&&!w.endsWith('s'))),g:[],cur:'',done:false}}
 function drawFive(){
  if(!five)newFive();
- $('main').innerHTML='<div id="board"></div><div id="msg"></div>'+kb('<zxcvbnm>')+'<p><button id="new">New word</button> Streak: <b id="st"></b></p>';
+ $('main').innerHTML='<div id="board"></div><div id="msg"></div>'+kb()+'<p><button id="new">New word</button> Streak: <b id="st"></b></p>';
  $('new').onclick=()=>{if(!five.done&&five.g.length)save('streak',0);newFive();drawFive()};
  const paint=()=>{const rank={off:1,near:2,ok:3},best={};
   $('board').innerHTML=[0,1,2,3,4,5].map(n=>{const g=five.g[n]??(n==five.g.length?five.cur:''),s=five.g[n]&&score(g,five.a);
