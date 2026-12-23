@@ -145,6 +145,7 @@ function drawCross(){
  const here=()=>cw.p.cells[cw.i];
  const paint=()=>{
   $('grid').innerHTML=Object.keys(cw.g).map(k=>{const[x,y]=k.split(',').map(Number);return `<div class="c ${k==here()?'cur':cw.p.cells.includes(k)?'word':''} ${cw.bad.has(k)?'bad':''}" data-c="${k}" style="grid-area:${y-cw.my+1}/${x-cw.mx+1}">${cw.nums[k]?`<small>${cw.nums[k]}</small>`:''}${cw.fill[k]||''}</div>`}).join('');
+  save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]});
   const solved=Object.keys(cw.g).every(k=>cw.fill[k]==cw.g[k]);
   if(solved&&!cw.counted){cw.counted=true;bump('crossSolved');if(!cw.helped)bump('crossClean');save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]})}
   say(solved?'Puzzle solved!':`${cw.p.n} ${cw.p.d?'Down':'Across'}: ${cw.p.clue} (${cw.p.w.length})`);fit()};
