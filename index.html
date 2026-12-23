@@ -10,8 +10,11 @@ button,input,textarea{font:inherit;color:var(--ink);background:var(--tile);borde
 input,textarea{width:100%}
 button{cursor:pointer}
 button:disabled{opacity:.35}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
-nav button{padding:8px 2px;font-size:.82rem}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+nav button{padding:8px 0;font-size:.72rem}
+h2{font:700 1.1rem Georgia,serif;margin:14px 0 4px}
+.st{display:flex;justify-content:space-between;gap:8px;padding:2px 6px}
+.st i{background:var(--hi);margin-right:auto;border-radius:3px}
 nav .on{background:var(--hi);color:#142b4a}
 .row{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .t{width:46px;height:46px;display:grid;place-items:center;font:700 1.4rem Georgia,serif;text-transform:uppercase;background:var(--tile);border-radius:6px;box-shadow:0 3px 0 #0004;padding:0}
@@ -38,6 +41,9 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('word.'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('word.'+k,JSON.stringify(v))}catch{}};
 const say=t=>{if($('msg'))$('msg').textContent=t};
+const stats=()=>load('stats',{});
+const bump=(k,n=1)=>{const s=stats();s[k]=(s[k]||0)+n;save('stats',s)};
+const most=(k,n)=>{const s=stats();s[k]=Math.max(s[k]||0,n);save('stats',s)};
 let key=null; // current game's key handler
 const kb=(last='<zxcvbnm>')=>'<div id="kb">'+['qwertyuiop','asdfghjkl',last].map(r=>'<div class="row">'+[...r].map(c=>c=='>'?'<button class="w" data-k="Enter">Enter</button>':c=='<'?'<button class="w" data-k="Backspace" aria-label="Delete">⌫</button>':`<button data-k="${c}">${c}</button>`).join('')+'</div>').join('')+'</div>';
 
@@ -49,7 +55,7 @@ function newFive(){five={a:pick(ANS.filter(w=>w.length==5&&!w.endsWith('s'))),g:
 function drawFive(){
  if(!five)newFive();
  $('main').innerHTML='<div id="board"></div><div id="msg"></div>'+kb()+'<p><button id="new">New word</button> Streak: <b id="st"></b></p>';
- $('new').onclick=()=>{if(!five.done&&five.g.length)save('streak',0);newFive();drawFive()};
+ $('new').onclick=()=>{if(!five.done&&five.g.length){save('streak',0);bump('fivePlayed')}newFive();drawFive()};
  const paint=()=>{const rank={off:1,near:2,ok:3},best={};
   $('board').innerHTML=[0,1,2,3,4,5].map(n=>{const g=five.g[n]??(n==five.g.length?five.cur:''),s=five.g[n]&&score(g,five.a);
    return '<div class="row">'+[0,1,2,3,4].map(i=>{if(s&&!(rank[best[g[i]]]>=rank[s[i]]))best[g[i]]=s[i];return `<div class="t ${s?s[i]:''}" ${s?`aria-label="${g[i]} ${s[i]=='ok'?'right spot':s[i]=='near'?'wrong spot':'not in word'}"`:''}>${g[i]||''}</div>`}).join('')+'</div>'}).join('');
@@ -59,8 +65,8 @@ function drawFive(){
   if(k=='Backspace')five.cur=five.cur.slice(0,-1);
   else if(k=='Enter'){const g=five.cur;if(g.length<5)return say('Type five letters');if(!VALID.has(g))return say('Not in the word list');
    five.g.push(g);five.cur='';say('');
-   if(g==five.a){five.done=true;save('streak',load('streak',0)+1);say('You got it!')}
-   else if(five.g.length==6){five.done=true;save('streak',0);say('The word was '+five.a.toUpperCase())}}
+   if(g==five.a){five.done=true;save('streak',load('streak',0)+1);most('fiveBest',load('streak',0));bump('fivePlayed');bump('fiveWon');bump('five'+five.g.length);say('You got it!')}
+   else if(five.g.length==6){five.done=true;save('streak',0);bump('fivePlayed');say('The word was '+five.a.toUpperCase())}}
   else if(five.cur.length<5)five.cur+=k;
   paint()};
  paint();if(five.done)say(five.g.includes(five.a)?'You got it!':'The word was '+five.a.toUpperCase());
@@ -83,7 +89,7 @@ function drawLetters(){
   const l=lt.shown?[...new Set([...lt.found,...lt.all])]:lt.found;
   $('list').innerHTML=[...l].sort((a,b)=>a.length-b.length||a.localeCompare(b)).map(w=>`<span class="${lt.found.includes(w)?'':'off'}" style="padding:2px 6px;border-radius:4px">${w}</span>`).join('');save('letters',lt)};
  const enter=()=>{const w=cur();if(lt.shown)return say('Start new letters to keep playing');
-  lt.used=lt.used||[];if(w.length<3)say('Too short');else if(lt.found.includes(w))say('Already found');else if(!VALID.has(w))say('Not in the word list');else{lt.found.push(w);say(lt.set.every(c=>w.includes(c))?'All seven letters!':'Nice: '+w)}
+  lt.used=lt.used||[];if(w.length<3)say('Too short');else if(lt.found.includes(w))say('Already found');else if(!VALID.has(w))say('Not in the word list');else{lt.found.push(w);bump('letWords');if(lt.found.length==1)bump('letSets');most('letBest',lt.found.length);if(lt.set.every(c=>w.includes(c)))bump('letSeven');say(lt.set.every(c=>w.includes(c))?'All seven letters!':'Nice: '+w)}
   lt.used=[];paint()};
  key=k=>{if(k=='Enter')return enter();if(k=='Backspace')lt.used.pop();else{const i=lt.set.indexOf(k);if(i>=0&&lt.used.length<9)lt.used.push(i)}paint()};
  $('set').onclick=e=>{const i=e.target.dataset.i;if(i!=null&&lt.used.length<9){lt.used.push(+i);paint()}};
@@ -128,7 +134,9 @@ function drawCross(){
   $('grid').innerHTML=Object.keys(cw.g).map(k=>{const[x,y]=k.split(',').map(Number);return `<div class="c ${k==here()?'cur':cw.p.cells.includes(k)?'word':''} ${cw.bad.has(k)?'bad':''}" data-c="${k}" style="grid-area:${y-cw.my+1}/${x-cw.mx+1}">${cw.nums[k]?`<small>${cw.nums[k]}</small>`:''}${cw.fill[k]||''}</div>`}).join('');
   $('clues').innerHTML=[0,1].map(d=>`<li><b>${d?'Down':'Across'}</b></li>`+cw.placed.map((p,j)=>[p,j]).filter(([p])=>p.d==d).sort((a,b)=>a[0].n-b[0].n).map(([p,j])=>`<li data-p="${j}" class="${p==cw.p?'on':''}">${p.n}. ${p.clue} (${p.w.length})</li>`).join('')).join('');
   save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]});
-  say(Object.keys(cw.g).every(k=>cw.fill[k]==cw.g[k])?'Puzzle solved!':cw.p.clue)};
+  const solved=Object.keys(cw.g).every(k=>cw.fill[k]==cw.g[k]);
+  if(solved&&!cw.counted){cw.counted=true;bump('crossSolved');if(!cw.helped)bump('crossClean');save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]})}
+  say(solved?'Puzzle solved!':cw.p.clue)};
  const set=c=>{cw.fill[here()]=c;cw.bad.delete(here())};
  key=k=>{if(k=='Enter'){cw.p=cw.placed[(cw.placed.indexOf(cw.p)+1)%cw.placed.length];cw.i=0}
   else if(k=='Backspace'){if(!cw.fill[here()]&&cw.i)cw.i--;set('')}
@@ -137,7 +145,7 @@ function drawCross(){
   cw.p=c==here()?m.find(p=>p!=cw.p)||cw.p:m.includes(cw.p)?cw.p:m[0];cw.i=cw.p.cells.indexOf(c);paint()};
  $('clues').onclick=e=>{const j=e.target.dataset.p;if(j!=null){cw.p=cw.placed[j];cw.i=0;paint()}};
  $('check').onclick=()=>{cw.bad=new Set(Object.keys(cw.fill).filter(k=>cw.fill[k]&&cw.fill[k]!=cw.g[k]));paint()};
- $('rev').onclick=()=>{set(cw.g[here()]);paint()};
+ $('rev').onclick=()=>{cw.helped=true;set(cw.g[here()]);paint()};
  $('new').onclick=()=>{newCross();drawCross()};
  paint();
 }
@@ -155,15 +163,27 @@ function drawSpell(){
  const prog=()=>{save('spell',sp);$('prog').textContent=sp.q.length?`${sp.right} right, ${sp.q.length} to go`:`All done! ${sp.right} words spelt.`};
  $('again').onclick=()=>{newSpell();drawSpell()};
  const go=()=>{const w=sp.q[0],v=$('in').value.trim().toLowerCase().replace(/’/g,"'");if(!w||!v)return;
-  if(v==w){sp.q.shift();sp.right++;say('Correct!');$('in').value='';prog();if(sp.q.length)speak(sp.q[0])}
-  else{say('Not yet. It’s spelt '+w+'. You’ll get it again soon.');sp.q.shift();sp.q.splice(Math.min(2,sp.q.length),0,w);$('in').value='';prog()}};
+  if(v==w){sp.q.shift();sp.right++;bump('spRight');if(!sp.q.length)bump('spRounds');say('Correct!');$('in').value='';prog();if(sp.q.length)speak(sp.q[0])}
+  else{bump('spMissed');say('Not yet. It’s spelt '+w+'. You’ll get it again soon.');sp.q.shift();sp.q.splice(Math.min(2,sp.q.length),0,w);$('in').value='';prog()}};
  $('hear').onclick=()=>{if(sp.q.length){speak(sp.q[0]);$('in').focus()}};
  $('go').onclick=go;$('in').onkeydown=e=>{if(e.key=='Enter')go()};
  $('savel').onclick=()=>{const v=$('list').value;if(!/[a-z]/i.test(v))return say('Add at least one word');save('list',v);newSpell();drawSpell()};
  prog();
 }
 
-const GAMES=[['Crossword',drawCross],['Five',drawFive],['Letters',drawLetters],['Spelling',drawSpell]];
+function drawStats(){
+ key=null;const s=stats(),v=k=>s[k]||0,max=Math.max(1,...[1,2,3,4,5,6].map(n=>v('five'+n)));
+ const sec=(title,rows)=>`<h2>${title}</h2>`+rows.map(([a,b])=>`<div class="st"><span>${a}</span><b>${b}</b></div>`).join('');
+ $('main').innerHTML=sec('Crossword',[['Puzzles solved',v('crossSolved')],['Solved without reveals',v('crossClean')]])
+  +sec('Five',[['Played',v('fivePlayed')],['Won',v('fivePlayed')?Math.round(100*v('fiveWon')/v('fivePlayed'))+'%':'0%'],['Current streak',load('streak',0)],['Best streak',Math.max(v('fiveBest'),load('streak',0))]])
+  +'<p>Wins by number of guesses</p>'+[1,2,3,4,5,6].map(n=>`<div class="st"><span>${n}</span><i style="width:${70*v('five'+n)/max}%"></i><b>${v('five'+n)}</b></div>`).join('')
+  +sec('Letters',[['Letter sets played',v('letSets')],['Words found',v('letWords')],['Most in one set',v('letBest')],['Words using all seven',v('letSeven')]])
+  +sec('Spelling',[['Correct',v('spRight')],['Missed',v('spMissed')],['Rounds finished',v('spRounds')]])
+  +'<p><button id="reset">Reset stats</button></p>';
+ $('reset').onclick=e=>{if(e.target.textContent!='Tap again to reset'){e.target.textContent='Tap again to reset';return}save('stats',{});save('streak',0);drawStats()};
+}
+
+const GAMES=[['Crossword',drawCross],['Five',drawFive],['Letters',drawLetters],['Spelling',drawSpell],['Stats',drawStats]];
 function show(i){$('nav').innerHTML=GAMES.map(([n],j)=>`<button data-g="${j}" class="${i==j?'on':''}">${n}</button>`).join('');save('tab',i);GAMES[i][1]()}
 $('nav').onclick=e=>{const g=e.target.dataset.g;if(g!=null)show(+g)};
 $('main').addEventListener('click',e=>{const k=e.target.dataset.k;if(k&&key)key(k)});
