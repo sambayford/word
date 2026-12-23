@@ -67,24 +67,26 @@ function drawFive(){
 }
 
 /* ---------- Letters ---------- */
-const fits=(w,set)=>{const s=[...set];return[...w].every(c=>{const i=s.indexOf(c);if(i<0)return false;s.splice(i,1);return true})};
+const fits=(w,set)=>[...w].every(c=>set.includes(c));
+const answers=set=>[...COMMON].filter(w=>fits(w,set));
 let lt=load('letters',null);
-function newLetters(){const bases=ANS.filter(w=>w.length==7);let b,all;do{b=pick(bases);all=[...COMMON].filter(w=>w.length>=3&&w.length<=7&&fits(w,b))}while(all.length<15||all.length>80);
- let set=shuffle(b);if(set.join('')==b)set.reverse();lt={set,all,found:[],used:[],shown:false}}
+if(lt&&!lt.reuse){lt.set=[...new Set(lt.set)];lt.all=answers(lt.set);lt.used=[];lt.reuse=true}
+function newLetters(){const bases=ANS.filter(w=>w.length>=7&&new Set(w).size==7);let b,set,all;do{b=pick(bases);set=shuffle(new Set(b));all=answers(set)}while(all.length<30||all.length>200);
+ lt={set,all,found:[],used:[],shown:false,reuse:true}}
 function drawLetters(){
  if(!lt)newLetters();
- $('main').innerHTML='<p>Make words of 3 or more letters.</p><div id="cur" class="row" style="min-height:46px"></div><div id="msg"></div><div id="set" class="row"></div><div class="row"><button id="del">Delete</button><button id="mix">Shuffle</button><button id="go">Enter word</button></div><p id="count"></p><div id="list" class="row"></div><div class="row"><button id="show">Show answers</button><button id="new">New letters</button></div>';
+ $('main').innerHTML='<p>Make words of 3 to 9 letters. Use any letter as often as you like.</p><div id="cur" class="row" style="min-height:46px"></div><div id="msg"></div><div id="set" class="row"></div><div class="row"><button id="del">Delete</button><button id="mix">Shuffle</button><button id="go">Enter word</button></div><p id="count"></p><div id="list" class="row"></div><div class="row"><button id="show">Show answers</button><button id="new">New letters</button></div>';
  const cur=()=>lt.used.map(i=>lt.set[i]).join('');
  const paint=()=>{$('cur').innerHTML=lt.used.map(i=>`<div class="t">${lt.set[i]}</div>`).join('');
-  $('set').innerHTML=lt.set.map((c,i)=>`<button class="t" data-i="${i}" ${lt.used.includes(i)?'disabled':''}>${c}</button>`).join('');
+  $('set').innerHTML=lt.set.map((c,i)=>`<button class="t" data-i="${i}">${c}</button>`).join('');
   $('count').textContent=lt.found.filter(w=>lt.all.includes(w)).length+' of '+lt.all.length+' common words, plus '+lt.found.filter(w=>!lt.all.includes(w)).length+' bonus';
   const l=lt.shown?[...new Set([...lt.found,...lt.all])]:lt.found;
   $('list').innerHTML=[...l].sort((a,b)=>a.length-b.length||a.localeCompare(b)).map(w=>`<span class="${lt.found.includes(w)?'':'off'}" style="padding:2px 6px;border-radius:4px">${w}</span>`).join('');save('letters',lt)};
  const enter=()=>{const w=cur();if(lt.shown)return say('Start new letters to keep playing');
-  lt.used=lt.used||[];if(w.length<3)say('Too short');else if(lt.found.includes(w))say('Already found');else if(!VALID.has(w))say('Not in the word list');else{lt.found.push(w);say(w.length==7?'All seven letters!':'Nice: '+w)}
+  lt.used=lt.used||[];if(w.length<3)say('Too short');else if(lt.found.includes(w))say('Already found');else if(!VALID.has(w))say('Not in the word list');else{lt.found.push(w);say(lt.set.every(c=>w.includes(c))?'All seven letters!':'Nice: '+w)}
   lt.used=[];paint()};
- key=k=>{if(k=='Enter')return enter();if(k=='Backspace')lt.used.pop();else{const i=lt.set.findIndex((c,i)=>c==k&&!lt.used.includes(i));if(i>=0)lt.used.push(i)}paint()};
- $('set').onclick=e=>{const i=e.target.dataset.i;if(i!=null){lt.used.push(+i);paint()}};
+ key=k=>{if(k=='Enter')return enter();if(k=='Backspace')lt.used.pop();else{const i=lt.set.indexOf(k);if(i>=0&&lt.used.length<9)lt.used.push(i)}paint()};
+ $('set').onclick=e=>{const i=e.target.dataset.i;if(i!=null&&lt.used.length<9){lt.used.push(+i);paint()}};
  $('del').onclick=()=>key('Backspace');$('go').onclick=enter;
  $('mix').onclick=()=>{lt.set=shuffle(lt.set);lt.used=[];paint()};
  $('show').onclick=()=>{lt.shown=true;paint()};
