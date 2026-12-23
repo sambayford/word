@@ -29,6 +29,11 @@ nav .on{background:var(--hi);color:#142b4a}
 ol{list-style:none;padding:0;text-align:left;font-size:.9rem}
 li{padding:3px 6px}li.on{background:var(--hi);color:#142b4a;border-radius:4px}
 #msg{min-height:1.5em;margin:6px 0;font-weight:700}
+h1{margin:0 0 4px;font-size:1.3rem}nav{margin-bottom:6px}
+#kb .row{margin:4px 0}#kb button{padding:9px 0}
+#grid+#msg{min-height:2.8em;font-size:.85rem;margin:2px 0}
+#grid~.row button{padding:7px 8px;font-size:.85rem}
+body{padding-bottom:8px}
 </style></head><body>
 <h1>Word Play</h1>
 <nav id="nav"></nav><main id="main"></main>
@@ -111,7 +116,7 @@ function build(){
   const can=(w,x,y,d)=>{const dx=d?0:1,dy=d?1:0;if(at(x-dx,y-dy)||at(x+dx*w.length,y+dy*w.length))return 0;let cross=0;
    for(let i=0;i<w.length;i++){const X=x+dx*i,Y=y+dy*i,c=at(X,Y);if(c){if(c!=w[i]||placed.some(p=>p.d==d&&p.cells.includes(X+','+Y)))return 0;cross++}else if(at(X+dy,Y+dx)||at(X-dy,Y-dx))return 0}
    const xs=Object.keys(g).map(k=>+k.split(',')[0]).concat(x,x+dx*(w.length-1)),ys=Object.keys(g).map(k=>+k.split(',')[1]).concat(y,y+dy*(w.length-1));
-   return Math.max(...xs)-Math.min(...xs)<11&&Math.max(...ys)-Math.min(...ys)<13?cross:0};
+   return Math.max(...xs)-Math.min(...xs)<11&&Math.max(...ys)-Math.min(...ys)<11?cross:0};
   const put=(w,clue,x,y,d)=>{const cells=[...w].map((c,i)=>{const k=(x+(d?0:i))+','+(y+(d?i:0));g[k]=c;return k});placed.push({w,clue,x,y,d,cells})};
   for(const [w,clue] of shuffle(CLUES.filter(c=>!load('recent',[]).includes(c[0])))){
    if(placed.length>=9)break;
@@ -131,16 +136,18 @@ function newCross(){if(cw)remember(cw.placed);const {g,placed}=build();remember(
  cw={g,placed,nums,mx,my,cols:Math.max(...xy.map(p=>p[0]))-mx+1,fill:{},p:placed[0],i:0,bad:new Set()}}
 function drawCross(){
  if(!cw)newCross();
- $('main').innerHTML='<div id="grid"></div><div id="msg"></div>'+kb().replace('>Enter<','>Next<')+'<div class="row"><button id="check">Check</button><button id="rev">Reveal letter</button><button id="new">New puzzle</button></div><ol id="clues"></ol>';
- $('grid').style.gridTemplateColumns=`repeat(${cw.cols},minmax(0,34px))`;
+ $('main').innerHTML='<div id="grid"></div><div id="msg"></div>'+kb().replace('>Enter<','>Next<')+'<div class="row"><button id="check">Check</button><button id="rev">Reveal letter</button><button id="new">New puzzle</button></div>';
+  const rows=Math.max(...Object.keys(cw.g).map(k=>+k.split(',')[1]))-cw.my+1;
+ const fit=()=>{const g=$('grid');if(!g||!cw)return;const spare=innerHeight-(document.body.offsetHeight-g.offsetHeight);
+  const c=Math.max(16,Math.min(34,Math.floor((spare-2*rows)/rows),Math.floor((g.clientWidth-2*cw.cols)/cw.cols)));
+  g.style.gridTemplateColumns=`repeat(${cw.cols},${c}px)`;g.style.gridTemplateRows=`repeat(${rows},${c}px)`};
+ onresize=fit;
  const here=()=>cw.p.cells[cw.i];
  const paint=()=>{
   $('grid').innerHTML=Object.keys(cw.g).map(k=>{const[x,y]=k.split(',').map(Number);return `<div class="c ${k==here()?'cur':cw.p.cells.includes(k)?'word':''} ${cw.bad.has(k)?'bad':''}" data-c="${k}" style="grid-area:${y-cw.my+1}/${x-cw.mx+1}">${cw.nums[k]?`<small>${cw.nums[k]}</small>`:''}${cw.fill[k]||''}</div>`}).join('');
-  $('clues').innerHTML=[0,1].map(d=>`<li><b>${d?'Down':'Across'}</b></li>`+cw.placed.map((p,j)=>[p,j]).filter(([p])=>p.d==d).sort((a,b)=>a[0].n-b[0].n).map(([p,j])=>`<li data-p="${j}" class="${p==cw.p?'on':''}">${p.n}. ${p.clue} (${p.w.length})</li>`).join('')).join('');
-  save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]});
   const solved=Object.keys(cw.g).every(k=>cw.fill[k]==cw.g[k]);
   if(solved&&!cw.counted){cw.counted=true;bump('crossSolved');if(!cw.helped)bump('crossClean');save('cross',{...cw,p:cw.placed.indexOf(cw.p),bad:[...cw.bad]})}
-  say(solved?'Puzzle solved!':cw.p.clue)};
+  say(solved?'Puzzle solved!':`${cw.p.n} ${cw.p.d?'Down':'Across'}: ${cw.p.clue} (${cw.p.w.length})`);fit()};
  const set=c=>{cw.fill[here()]=c;cw.bad.delete(here())};
  key=k=>{if(k=='Enter'){const n=cw.placed.length,at=cw.placed.indexOf(cw.p),order=cw.placed.map((_,j)=>cw.placed[(at+j+1)%n]);
    cw.p=order.find(p=>p.cells.some(c=>!cw.fill[c]))||order[0];cw.i=Math.max(0,cw.p.cells.findIndex(c=>!cw.fill[c]))}
@@ -148,7 +155,6 @@ function drawCross(){
   else{set(k);if(cw.i<cw.p.w.length-1)cw.i++}paint()};
  $('grid').onclick=e=>{const c=e.target.closest('.c')?.dataset.c;if(!c)return;const m=cw.placed.filter(p=>p.cells.includes(c));
   cw.p=c==here()?m.find(p=>p!=cw.p)||cw.p:m.includes(cw.p)?cw.p:m[0];cw.i=cw.p.cells.indexOf(c);paint()};
- $('clues').onclick=e=>{const j=e.target.dataset.p;if(j!=null){cw.p=cw.placed[j];cw.i=0;paint()}};
  $('check').onclick=()=>{cw.bad=new Set(Object.keys(cw.fill).filter(k=>cw.fill[k]&&cw.fill[k]!=cw.g[k]));paint()};
  $('rev').onclick=()=>{cw.helped=true;set(cw.g[here()]);paint()};
  $('new').onclick=()=>{newCross();drawCross()};
