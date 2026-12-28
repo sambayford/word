@@ -34,6 +34,7 @@ h1{margin:0 0 4px;font-size:1.3rem}nav{margin-bottom:6px}
 #grid+#msg{min-height:2.8em;font-size:.85rem;margin:2px 0}
 #grid~.row button{padding:7px 8px;font-size:.85rem}
 body{padding-bottom:8px}
+.bonus{background:var(--hi);color:#142b4a}
 </style></head><body>
 <h1>Word Play</h1>
 <nav id="nav"></nav><main id="main"></main>
@@ -95,7 +96,7 @@ function drawLetters(){
   $('set').innerHTML=lt.set.map((c,i)=>`<button class="t" data-i="${i}">${c}</button>`).join('');
   $('count').textContent=lt.found.filter(w=>lt.all.includes(w)).length+' of '+lt.all.length+' common words, plus '+lt.found.filter(w=>!lt.all.includes(w)).length+' bonus';
   const l=lt.shown?[...new Set([...lt.found,...lt.all])]:lt.found;
-  $('list').innerHTML=[...l].sort((a,b)=>a.length-b.length||a.localeCompare(b)).map(w=>`<span class="${lt.found.includes(w)?'':'off'}" style="padding:2px 6px;border-radius:4px">${w}</span>`).join('');save('letters',lt)};
+  $('list').innerHTML=[...l].sort((a,b)=>a.length-b.length||a.localeCompare(b)).map(w=>`<span class="${!lt.found.includes(w)?'off':lt.all.includes(w)?'':'bonus'}" style="padding:2px 6px;border-radius:4px">${w}</span>`).join('');save('letters',lt)};
  const enter=()=>{const w=cur();if(lt.shown)return say('Start new letters to keep playing');
   lt.used=lt.used||[];if(w.length<3)say('Too short');else if(lt.found.includes(w))say('Already found');else if(!VALID.has(w))say('Not in the word list');else{lt.found.push(w);bump('letWords');if(lt.found.length==1)bump('letSets');most('letBest',lt.found.length);if(lt.set.every(c=>w.includes(c)))bump('letSeven');say(lt.set.every(c=>w.includes(c))?'All seven letters!':'Nice: '+w)}
   lt.used=[];paint()};
